@@ -1,0 +1,607 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>QA Engineer Role Suitability - Narong Un-Ai</title>
+    <!-- Load Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@100..900&display=swap');
+        body {
+            box-sizing: border-box;
+            font-family: 'Inter', sans-serif;
+            /* Updated background gradient for a professional look */
+            background: linear-gradient(135deg, #1e3a8a 0%, #4c1d95 100%);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            margin: 0;
+            padding: 20px;
+        }
+        .slide-container {
+            width: 100%;
+            max-width: 900px;
+            box-shadow: 0 25px 50px rgba(0, 0, 0, 0.3); /* Stronger shadow */
+            border-radius: 16px;
+            overflow: hidden;
+            background: white;
+            transition: all 0.3s ease-in-out;
+            position: relative;
+        }
+        .slide {
+            padding: 40px;
+            /* Ensure smooth transition when slide content changes */
+            opacity: 1;
+            transition: opacity 0.5s ease;
+            min-height: 550px; /* Slightly taller minimum height */
+        }
+        .slide.hidden {
+            display: none;
+        }
+        .slide-header {
+            border-bottom: 3px solid #e0e7ff;
+            padding-bottom: 20px;
+            margin-bottom: 30px;
+        }
+        .card-grid {
+            display: grid;
+            grid-template-columns: 1fr;
+            gap: 20px;
+        }
+        @media (min-width: 640px) {
+            .card-grid {
+                grid-template-columns: repeat(2, 1fr);
+            }
+        }
+        @media (min-width: 768px) {
+            .card-grid {
+                grid-template-columns: repeat(3, 1fr);
+            }
+        }
+        .card {
+            background: linear-gradient(135deg, #f0f9ff 0%, #e0f2fe 100%);
+            border-radius: 12px;
+            padding: 24px;
+            border-left: 5px solid #3b82f6;
+            transition: all 0.3s ease;
+            cursor: pointer;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.05);
+        }
+        .card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 10px 30px rgba(59, 130, 246, 0.2);
+        }
+        .nav-container {
+            background: #f8fafc;
+            padding: 20px 40px;
+            border-top: 1px solid #e2e8f0;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap; /* Ensure responsiveness */
+        }
+        @media (max-width: 640px) {
+            .nav-container {
+                justify-content: center;
+                gap: 15px;
+            }
+            .slide-indicator {
+                order: 3;
+                width: 100%;
+                justify-content: center;
+                margin-top: 10px;
+            }
+            .nav-button {
+                width: 45%;
+                justify-content: center;
+            }
+        }
+        .nav-button {
+            background: #3b82f6;
+            color: white;
+            border: none;
+            padding: 12px 24px;
+            border-radius: 8px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        .nav-button:hover:not(:disabled) {
+            background: #2563eb;
+            transform: translateY(-2px);
+        }
+        .nav-button:disabled {
+            background: #94a3b8;
+            cursor: not-allowed;
+            transform: none;
+            box-shadow: none;
+        }
+        .slide-indicator {
+            display: flex;
+            gap: 8px;
+        }
+        .indicator-dot {
+            width: 10px;
+            height: 10px;
+            border-radius: 50%;
+            background: #cbd5e1;
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+        .indicator-dot.active {
+            background: #3b82f6;
+            transform: scale(1.2);
+            box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.4);
+        }
+        .key-skill-item {
+            display: flex;
+            align-items: center;
+            margin-bottom: 12px;
+            padding: 16px; /* Increased padding */
+            border-radius: 8px;
+            background: linear-gradient(135deg, #f0fdf4 0%, #dcfce7 100%);
+            border: 1px solid #bbf7d0;
+            transition: all 0.2s ease;
+            font-size: 1.125rem; /* Larger text */
+        }
+        .key-skill-item:hover {
+            transform: translateX(5px);
+            box-shadow: 0 4px 10px rgba(34, 197, 94, 0.15);
+        }
+        .dot {
+            height: 10px;
+            width: 10px;
+            background: #10b981;
+            border-radius: 50%;
+            margin-right: 12px;
+            flex-shrink: 0;
+        }
+        .custom-table {
+            width: 100%;
+            border-collapse: collapse;
+            border-radius: 8px;
+            overflow: hidden;
+            box-shadow: 0 4px 10px rgba(0, 0, 0, 0.08);
+        }
+        .custom-table th, .custom-table td {
+            padding: 16px;
+            text-align: left;
+            border-bottom: 1px solid #e2e8f0;
+        }
+        .custom-table th {
+            background: linear-gradient(135deg, #e0f2fe 0%, #bae6fd 100%);
+            font-weight: 600;
+            color: #0f172a;
+        }
+        .custom-table tr:nth-child(even) {
+            background: #f8fafc;
+        }
+        .custom-table tr:hover {
+            background: #f1f5f9;
+        }
+        .progress-bar {
+            width: 100%;
+            height: 6px; /* Thicker bar */
+            background: #e2e8f0;
+            border-radius: 3px;
+            overflow: hidden;
+            margin-bottom: 0; /* Remove margin from here */
+        }
+        .progress-fill {
+            height: 100%;
+            background: linear-gradient(90deg, #3b82f6, #1d4ed8);
+            transition: width 0.5s ease;
+        }
+        .erp-steps {
+            list-style: none;
+            padding: 0;
+            margin-top: 20px;
+        }
+        .erp-steps li {
+            background: #eff6ff;
+            padding: 12px 18px; /* Slightly larger padding */
+            border-radius: 6px;
+            margin-bottom: 8px;
+            border-left: 4px solid #60a5fa;
+            font-weight: 500;
+            color: #1e40af;
+            transition: background 0.2s;
+        }
+        .erp-steps li:hover {
+            background: #e0f2fe;
+        }
+        .erp-steps li strong {
+            color: #1d4ed8;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="slide-container">
+        
+        <!-- Progress Bar -->
+        <div class="progress-bar">
+            <div class="progress-fill" id="progressFill" style="width: 12.5%;"></div>
+        </div>
+        
+        <!-- Slide 1: Title and Overview -->
+        <div id="slide-1" class="slide">
+            <header class="slide-header">
+                <h1 class="text-4xl font-bold text-gray-800 mb-2">My Qualifications for QA Engineer Position</h1>
+                <p class="text-xl text-gray-600">Narong Un-Ai - Professional Profile Presentation</p>
+            </header>
+            
+            <div class="space-y-8">
+                <h2 class="text-3xl font-semibold text-blue-700">Why I'm the Right Fit</h2>
+                <p class="text-lg text-gray-700 leading-relaxed">
+                    My background is highly aligned with the operational and managerial demands of the QA Engineer position, particularly in <strong>In-Process Quality Control (IPQC)</strong> and <strong>QMS enforcement</strong>. My key strength is the blend of <strong>direct QA experience (Aegistek)</strong> with proven <strong>leadership and training capabilities</strong>. I bring a meticulous approach to process standardization and validation, which is critical for maintaining high-quality outputs.
+                </p>
+
+                <div class="card-grid">
+                    <div class="card">
+                        <h3 class="text-lg font-semibold text-blue-800 mb-3">🎯 My Fit Score</h3>
+                        <p class="text-gray-700 font-bold text-2xl">85%</p>
+                        <p class="text-gray-600">alignment with your requirements</p>
+                    </div>
+                    <div class="card">
+                        <h3 class="text-lg font-semibold text-blue-800 mb-3">💼 Core Experience</h3>
+                        <p class="text-gray-700 font-bold text-2xl">QA & Leadership</p>
+                        <p class="text-gray-600">Strong operational and leadership background</p>
+                    </div>
+                    <div class="card">
+                        <h3 class="text-lg font-semibold text-blue-800 mb-3">🔧 Process Focus</h3>
+                        <p class="text-gray-700 font-bold text-2xl">QMS & ISO</p>
+                        <p class="text-gray-600">Solid foundation in quality systems</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Slide 2: Key Strengths -->
+        <div id="slide-2" class="slide hidden">
+            <header class="slide-header">
+                <h1 class="text-3xl font-bold text-gray-800">My Key Strengths & Advantages</h1>
+                <p class="text-lg text-gray-600">What I bring to your QA team immediately</p>
+            </header>
+            
+            <div class="space-y-4">
+                <div class="key-skill-item">
+                    <div class="dot"></div>
+                    <span class="text-gray-800 font-medium">Direct QA/QC Experience at Aegistek (In-Process Control)</span>
+                </div>
+                <div class="key-skill-item">
+                    <div class="dot"></div>
+                    <span class="text-gray-800 font-medium">Leadership & Team Management (Trained 200+ staff on ERP rollout)</span>
+                </div>
+                <div class="key-skill-item">
+                    <div class="dot"></div>
+                    <span class="text-gray-800 font-medium">Process Improvement & Documentation (SOP Creation and Enforcement)</span>
+                </div>
+                <div class="key-skill-item">
+                    <div class="dot"></div>
+                    <span class="text-gray-800 font-medium">ISO & Regulatory Compliance (ISO 9001 and EN 13485 Documentation)</span>
+                </div>
+                <div class="key-skill-item">
+                    <div class="dot"></div>
+                    <span class="text-gray-800 font-medium">Cross-functional Collaboration (Bridging Engineering and Operations)</span>
+                </div>
+                <div class="key-skill-item">
+                    <div class="dot"></div>
+                    <span class="text-gray-800 font-medium">Manufacturing Environment Familiarity (Hands-on Engineering background)</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- Slide 3: Skills Comparison -->
+        <div id="slide-3" class="slide hidden">
+            <header class="slide-header">
+                <h1 class="text-3xl font-bold text-gray-800">My Skills vs. Your Requirements</h1>
+                <p class="text-lg text-gray-600">A detailed breakdown of my competency levels</p>
+            </header>
+            
+            <div class="overflow-x-auto">
+                <table class="custom-table">
+                    <thead>
+                        <tr>
+                            <th>Required Skill</th>
+                            <th>My Level</th>
+                            <th>Match Status</th>
+                            <th>Evidence</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td>In-Process Quality Control (IPQC)</td>
+                            <td>Strong</td>
+                            <td class="text-green-600 font-semibold">✓ Excellent Fit</td>
+                            <td>Direct experience at Aegistek</td>
+                        </tr>
+                        <tr>
+                            <td>QMS & Process Documentation</td>
+                            <td>Expert</td>
+                            <td class="text-green-600 font-semibold">✓ Excellent Fit</td>
+                            <td>ISO & ERP Training documentation</td>
+                        </tr>
+                        <tr>
+                            <td>Team Leadership & Training</td>
+                            <td>Expert</td>
+                            <td class="text-green-600 font-semibold">✓ Excellent Fit</td>
+                            <td>Led training for 200+ staff</td>
+                        </tr>
+                        <tr>
+                            <td>Statistical Process Control (SPC)</td>
+                            <td>Moderate</td>
+                            <td class="text-yellow-600 font-semibold">△ Good Foundation</td>
+                            <td>University background, requires industry refresh</td>
+                        </tr>
+                        <tr>
+                            <td>Test Automation Tools</td>
+                            <td>Basic/Learning</td>
+                            <td class="text-red-600 font-semibold">X Development Area</td>
+                            <td>Committed to specialized training (Six Sigma, etc.)</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <!-- Slide 4: Development Areas -->
+        <div id="slide-4" class="slide hidden">
+            <header class="slide-header">
+                <h1 class="text-3xl font-bold text-gray-800">My Development Plan for 6 Months</h1>
+                <p class="text-lg text-gray-600">My commitment to closing technical gaps quickly</p>
+            </header>
+            
+            <div class="space-y-6">
+                <div class="card">
+                    <h3 class="text-xl font-semibold text-red-700 mb-4">🔧 Technical Gaps I'll Address</h3>
+                    <ul class="space-y-2 text-gray-700 list-disc list-inside ml-4">
+                        <li>Advanced Statistical Process Control (SPC) techniques.</li>
+                        <li>Proficiency in specific Quality Management Software (QMS) tools.</li>
+                        <li>Automated testing tools and methodologies relevant to your production line.</li>
+                    </ul>
+                </div>
+                
+                <div class="card">
+                    <h3 class="text-xl font-semibold text-orange-700 mb-4">💡 My Action Plan</h3>
+                    <ul class="space-y-2 text-gray-700 list-disc list-inside ml-4">
+                        <li><strong>Month 1-2:</strong> Deep dive into current company QMS and SOPs.</li>
+                        <li><strong>Month 3-4:</strong> Pursue an industry-recognized certification (e.g., Green Belt/Six Sigma).</li>
+                        <li><strong>Month 5-6:</strong> Complete dedicated training modules for test automation software.</li>
+                    </ul>
+                </div>
+                
+                <div class="card">
+                    <h3 class="text-xl font-semibold text-blue-700 mb-4">📈 Expected Impact</h3>
+                    <p class="text-gray-700">By the end of six months, I expect to be autonomously managing IPQC processes and initiating data-driven improvements using SPC, ensuring continuous quality improvement across the floor.</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- Slide 5: Portfolio - High-Frequency Filter Design -->
+        <div id="slide-5" class="slide hidden">
+            <header class="slide-header">
+                <h1 class="text-3xl font-bold text-gray-800">Portfolio: High-Frequency Filter Design</h1>
+                <p class="text-lg text-gray-600">University Final Project (Electrical Engineering)</p>
+            </header>
+            
+            <div class="space-y-6">
+                <div class="bg-blue-50 border-l-4 border-blue-400 p-4 rounded-r-lg">
+                    <p class="text-gray-700">
+                        This project involved the design and physical fabrication of a high-frequency filter circuit, demonstrating core electrical engineering and **precision testing** skills. It highlights my ability to translate theoretical knowledge into tangible, functioning hardware and perform **accurate quality checks** on prototypes using oscilloscopes and spectrum analyzers.
+                    </p>
+                </div>
+                <!-- PICTURE ATTACHED PLACEHOLDER -->
+                <div class="flex justify-center items-center h-64 my-8">
+                    <div class="w-64 h-64 border-4 border-dashed border-indigo-400 rounded-xl flex items-center justify-center bg-indigo-50 text-indigo-600 font-semibold text-xl shadow-inner">
+                        <svg class="w-10 h-10 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 21h10a2 2 0 002-2V9.414a1 1 0 00-.293-.707l-5.414-5.414A1 1 0 0015.586 3H7a2 2 0 00-2 2v14a2 2 0 002 2z"></path></svg>
+                        Project Schematics/PCB Photo
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Slide 6: Portfolio - SAP ERP Training Project -->
+        <div id="slide-6" class="slide hidden">
+            <header class="slide-header">
+                <h1 class="text-3xl font-bold text-gray-800">Portfolio: SAP ERP Training Rollout</h1>
+                <p class="text-lg text-gray-600">Project Engineer - Honda Automobile (Thailand) Rollout</p>
+            </header>
+            
+            <div class="space-y-6">
+                <div class="bg-blue-50 border-l-4 border-blue-400 p-4 rounded-r-lg">
+                    <p class="text-gray-700">
+                        As a Project Engineer, I led the **digital transformation** and **SAP ERP training** for over 200 staff. This role demanded excellent **process documentation**, **change management**, and **quality assurance of training delivery**, ensuring organization-wide user adoption and data integrity—critical for QMS systems.
+                    </p>
+                    <ul class="erp-steps">
+                        <li><strong>1. Kick-off:</strong> Initiated the project, established timelines, and communicated objectives to stakeholders.</li>
+                        <li><strong>2. Training Each Module:</strong> Designed and conducted tailored training sessions for various SAP modules across departments.</li>
+                        <li><strong>3. Data Migration QA:</strong> Managed the quality check and migration of legacy data to the new SAP ERP system to ensure accuracy.</li>
+                        <li><strong>4. Go-Live Support:</strong> Provided on-site support during the initial go-live phase to quickly resolve critical user issues.</li>
+                        <li><strong>5. Helpdesk Management:</strong> Established and managed the post-implementation helpdesk to provide continuous support and gather feedback.</li>
+                    </ul>
+                </div>
+                <!-- PICTURE ATTACHED PLACEHOLDER -->
+                <div class="flex justify-center items-center h-64 my-8">
+                    <div class="w-64 h-64 border-4 border-dashed border-pink-400 rounded-xl flex items-center justify-center bg-pink-50 text-pink-600 font-semibold text-xl shadow-inner">
+                        <svg class="w-10 h-10 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path></svg>
+                        Training/Rollout Photos
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Slide 7: Portfolio - ISO Certification Documentation -->
+        <div id="slide-7" class="slide hidden">
+            <header class="slide-header">
+                <h1 class="text-3xl font-bold text-gray-800">Portfolio: ISO & QMS Documentation</h1>
+                <p class="text-lg text-gray-600">Preparation for BSI ISO 9001 and EN 13485 (Medical Devices)</p>
+            </header>
+            
+            <div class="space-y-6">
+                <div class="bg-blue-50 border-l-4 border-blue-400 p-4 rounded-r-lg">
+                    <p class="text-gray-700">
+                        I was responsible for preparing comprehensive **Quality Management System (QMS) documentation** necessary for the BSI registration of **ISO 9001** and the medical device standard **EN 13485**. This confirms my deep understanding of **regulatory compliance**, the creation of auditable records, and the rigorous documentation required for international quality standards, which is highly relevant to QA roles.
+                    </p>
+                </div>
+                <!-- PICTURE ATTACHED PLACEHOLDER -->
+                <div class="flex justify-center items-center h-64 my-8">
+                    <div class="w-64 h-64 border-4 border-dashed border-green-400 rounded-xl flex items-center justify-center bg-green-50 text-green-600 font-semibold text-xl shadow-inner">
+                        <svg class="w-10 h-10 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 17v-2m3 2v-4m3 4v-6m2 10H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path></svg>
+                        Audit Documentation Sample
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Slide 8: Final Recommendation (Moved to Slide 8) -->
+        <div id="slide-8" class="slide hidden">
+            <header class="slide-header">
+                <h1 class="text-3xl font-bold text-gray-800">Final Recommendation: The Value I Bring</h1>
+                <p class="text-lg text-gray-600">My value proposition for your team's success</p>
+            </header>
+            
+            <div class="space-y-8">
+                <div class="bg-green-50 border-l-4 border-green-400 p-6 rounded-r-lg">
+                    <h2 class="text-2xl font-bold text-green-800 mb-4">✅ I'm Your Ideal QA Engineer</h2>
+                    <p class="text-lg text-green-700 leading-relaxed">
+                        My combination of direct QA experience, proven leadership skills, and deep process/QMS expertise ensures I can **hit the ground running** on operational quality tasks. I am committed to quickly addressing any technical gaps through focused learning and bringing a proactive, preventative approach to quality assurance.
+                    </p>
+                </div>
+                
+                <div class="card-grid">
+                    <div class="card">
+                        <h3 class="text-lg font-semibold text-blue-800 mb-3">🎯 Operational Readiness</h3>
+                        <p class="text-2xl font-bold text-blue-600">Immediate</p>
+                        <p class="text-gray-600">Ready to contribute to IPQC/QMS</p>
+                    </div>
+                    <div class="card">
+                        <h3 class="text-lg font-semibold text-blue-800 mb-3">⏱️ Leadership Potential</h3>
+                        <p class="text-2xl font-bold text-blue-600">Proven</p>
+                        <p class="text-gray-600">Experience mentoring and leading</p>
+                    </div>
+                    <div class="card">
+                        <h3 class="text-lg font-semibold text-blue-800 mb-3">📈 Process Acumen</h3>
+                        <p class="text-2xl font-bold text-blue-600">High</p>
+                        <p class="text-gray-600">ISO and regulatory expertise</p>
+                    </div>
+                </div>
+                
+                <div class="bg-blue-50 border-l-4 border-blue-400 p-6 rounded-r-lg">
+                    <h3 class="text-xl font-semibold text-blue-800 mb-3">Next Steps</h3>
+                    <p class="text-gray-700">I look forward to discussing how my unique blend of engineering, QA, and leadership experience can directly enhance your product quality and team efficiency.</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- Navigation -->
+        <div class="nav-container">
+            <button id="prevBtn" class="nav-button" onclick="changeSlide(-1)">
+                <!-- SVG for previous icon -->
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 19l-7-7m0 0l7-7m-7 7h18"></path></svg>
+                Previous
+            </button>
+            
+            <div class="slide-indicator" id="slideIndicator">
+                <!-- Dots generated by JS -->
+            </div>
+            
+            <button id="nextBtn" class="nav-button" onclick="changeSlide(1)">
+                Next 
+                <!-- SVG for next icon -->
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M14 5l7 7m0 0l-7 7m7-7H3"></path></svg>
+            </button>
+        </div>
+    </div>
+
+    <script>
+        // JavaScript for Slide Navigation and Progress
+        let currentSlide = 1;
+        const totalSlides = 8;
+
+        /**
+         * Updates the visibility of the slides, button states, and progress bar.
+         */
+        function updateSlideVisibility() {
+            // Hide all slides
+            for (let i = 1; i <= totalSlides; i++) {
+                const slide = document.getElementById(`slide-${i}`);
+                if (slide) {
+                    slide.classList.add('hidden');
+                }
+            }
+            
+            // Show current slide
+            const current = document.getElementById(`slide-${currentSlide}`);
+            if (current) {
+                current.classList.remove('hidden');
+            }
+            
+            // Update navigation buttons
+            document.getElementById('prevBtn').disabled = currentSlide === 1;
+            document.getElementById('nextBtn').disabled = currentSlide === totalSlides;
+            
+            // Update indicators (dots)
+            const indicatorsContainer = document.getElementById('slideIndicator');
+            indicatorsContainer.innerHTML = ''; // Clear existing dots
+            for (let i = 1; i <= totalSlides; i++) {
+                const dot = document.createElement('div');
+                dot.classList.add('indicator-dot');
+                if (i === currentSlide) {
+                    dot.classList.add('active');
+                }
+                // Attach function to dot for quick navigation
+                dot.onclick = (() => goToSlide(i));
+                indicatorsContainer.appendChild(dot);
+            }
+            
+            // Update progress bar
+            const progressPercent = (currentSlide / totalSlides) * 100;
+            const progressFill = document.getElementById('progressFill');
+            if (progressFill) {
+                progressFill.style.width = progressPercent + '%';
+            }
+        }
+
+        /**
+         * Changes the slide by a given direction (+1 for next, -1 for previous).
+         * @param {number} direction - The direction to move.
+         */
+        function changeSlide(direction) {
+            const newSlide = currentSlide + direction;
+            if (newSlide >= 1 && newSlide <= totalSlides) {
+                currentSlide = newSlide;
+                updateSlideVisibility();
+            }
+        }
+
+        /**
+         * Jumps directly to a specific slide number.
+         * @param {number} slideNumber - The target slide number.
+         */
+        function goToSlide(slideNumber) {
+            if (slideNumber >= 1 && slideNumber <= totalSlides) {
+                currentSlide = slideNumber;
+                updateSlideVisibility();
+            }
+        }
+
+        // Keyboard navigation (Arrow keys)
+        document.addEventListener('keydown', function(event) {
+            if (event.key === 'ArrowLeft') {
+                changeSlide(-1);
+            } else if (event.key === 'ArrowRight') {
+                changeSlide(1);
+            }
+        });
+
+        // Initialize the presentation view
+        window.onload = updateSlideVisibility;
+    </script>
+</body>
+</html>
