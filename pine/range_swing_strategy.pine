@@ -1,0 +1,208 @@
+//@version=6
+// Session Range Swing - MNQ. Chart: M5 = Asia only, M1 = NY only.
+// Rules: docs/range-swing-system.md
+strategy("Session Range Swing", overlay = true, initial_capital = 100000, process_orders_on_close = true, commission_type = strategy.commission.cash_per_contract, commission_value = 0.74, slippage = 2)
+
+const string CT = "America/Chicago"
+
+gR = "Range"
+pivLen    = input.int(3, "M5 pivot bars each side", minval = 1, group = gR)
+minHeight = input.float(80, "Minimum range height (points)", minval = 0, group = gR)
+
+gT = "Trade windows"
+asiaWin = input.session("0700-0900", "Asia entries (Bangkok time)", group = gT)
+nyWin   = input.session("0815-0950", "NY entries (Chicago time)", group = gT)
+
+gC = "Confirm candle"
+wickPct  = input.float(0.5, "Rejection wick, share of candle", minval = 0, maxval = 1, step = 0.05, group = gC)
+bodyPct  = input.float(0.5, "Follow-through body, share of candle", minval = 0, maxval = 1, step = 0.05, group = gC)
+minAtr   = input.float(0.5, "Minimum candle size (x ATR 14)", minval = 0, step = 0.1, group = gC)
+usePin   = input.bool(true, "Accept rejection candle", group = gC)
+useFollow = input.bool(true, "Accept follow-through candle", group = gC)
+
+gE = "Entry and risk"
+useA    = input.bool(true, "Setup A: breakout", group = gE)
+useB    = input.bool(true, "Setup B: sweep at range edge", group = gE)
+useC    = input.bool(true, "Setup C: LH / HL outside range", group = gE)
+maxWait = input.int(15, "Breakout: max bars to wait for confirm", minval = 1, group = gE)
+slBuf   = input.float(2, "Stop buffer (points)", minval = 0, group = gE)
+minRR   = input.float(2, "Minimum reward / risk", minval = 0, step = 0.5, group = gE)
+riskUsd = input.float(150, "Risk per trade (USD)", minval = 1, group = gE)
+maxLoss = input.int(2, "Stop after this many losses per session", minval = 1, group = gE)
+
+isAsia = timeframe.period == "5"
+isNY   = timeframe.period == "1"
+if barstate.isfirst and not (isAsia or isNY)
+    runtime.error("Use a 5-minute chart (Asia) or a 1-minute chart (NY).")
+
+inWin = isAsia ? not na(time(timeframe.period, asiaWin, "Asia/Bangkok")) : not na(time(timeframe.period, nyWin, CT))
+ctMin = hour(time, CT) * 60 + minute(time, CT)
+// Flat by 22:00 CT (Asia) or 15:00 CT (NY)
+mustFlat = isAsia ? (ctMin >= 22 * 60 or ctMin < 17 * 60) : (ctMin >= 15 * 60 or ctMin < 8 * 60)
+
+// ---- Last swing of the previous session (confirmed M5 pivots) ----
+f_piv() =>
+    ph = ta.pivothigh(high, pivLen, pivLen)
+    pl = ta.pivotlow(low, pivLen, pivLen)
+    [ph[1], pl[1], time[pivLen + 1]]
+
+[ph5, pl5, pt5] = request.security(syminfo.tickerid, "5", f_piv(), lookahead = barmerge.lookahead_on)
+
+var array<float> highs = array.new<float>()
+var array<float> lows = array.new<float>()
+var int lastPivTime = 0
+
+pivMin = na(pt5) ? -1 : hour(pt5, CT) * 60 + minute(pt5, CT)
+// Previous session tail: NY 13:00-16:00 CT for Asia, London 05:30-08:30 CT for NY
+inTail = isAsia ? (pivMin >= 13 * 60 and pivMin < 16 * 60) : (pivMin >= 5 * 60 + 30 and pivMin < 8 * 60 + 30)
+newPiv = not na(pt5) and (na(pt5[1]) or pt5 != pt5[1]) and inTail and (not na(ph5) or not na(pl5))
+
+if newPiv
+    if pt5 - lastPivTime > 12 * 60 * 60 * 1000
+        array.clear(highs)
+        array.clear(lows)
+    lastPivTime := pt5
+    if not na(ph5)
+        array.push(highs, ph5)
+    if not na(pl5)
+        array.push(lows, pl5)
+
+var float top = na
+var float bot = na
+var int lossBase = 0
+winStart = inWin and not inWin[1]
+
+if winStart
+    top := na
+    bot := na
+    lossBase := strategy.losstrades
+    nH = array.size(highs)
+    nL = array.size(lows)
+    // 80 hours covers the weekend gap before Monday's Asia session
+    if nH > 0 and nL > 0 and time - lastPivTime < 80 * 60 * 60 * 1000
+        t = array.get(highs, nH - 1)
+        b = array.get(lows, nL - 1)
+        k = 1
+        // widen to earlier swings until the box is tall enough
+        while t - b < minHeight and k < math.max(nH, nL)
+            if k < nH
+                t := math.max(t, array.get(highs, nH - 1 - k))
+            if k < nL
+                b := math.min(b, array.get(lows, nL - 1 - k))
+            k += 1
+        if t - b >= minHeight
+            top := t
+            bot := b
+
+height = top - bot
+mid = (top + bot) / 2
+
+// ---- Confirm candle ----
+rng = high - low
+body = math.abs(close - open)
+lowWick = math.min(open, close) - low
+upWick = high - math.max(open, close)
+bigEnough = rng >= minAtr * ta.atr(14) and rng > 0
+
+bullPin = usePin and close > open and low < low[1] and lowWick >= wickPct * rng
+bearPin = usePin and close < open and high > high[1] and upWick >= wickPct * rng
+bullFollow = useFollow and close > open and close[1] < open[1] and close > high[1] and body >= bodyPct * rng
+bearFollow = useFollow and close < open and close[1] > open[1] and close < low[1] and body >= bodyPct * rng
+bullOk = bigEnough and (bullPin or bullFollow)
+bearOk = bigEnough and (bearPin or bearFollow)
+
+// ---- Chart-timeframe swings for Setup C ----
+cph = ta.pivothigh(high, 3, 3)
+cpl = ta.pivotlow(low, 3, 3)
+var float h1 = na
+var float h2 = na
+var float l1 = na
+var float l2 = na
+if not na(cph)
+    h2 := h1
+    h1 := cph
+if not na(cpl)
+    l2 := l1
+    l1 := cpl
+
+// ---- Setup A: body breaks out, pullback, confirm ----
+var int upBars = -1
+var int dnBars = -1
+var bool upPulled = false
+var bool dnPulled = false
+var float upExtreme = na
+var float dnExtreme = na
+aLong = false
+aShort = false
+
+if winStart
+    upBars := -1
+    dnBars := -1
+
+if not na(top) and inWin
+    if upBars >= 0
+        upBars += 1
+        if close < open
+            upPulled := true
+        if upPulled
+            upExtreme := na(upExtreme) ? low : math.min(upExtreme, low)
+        if close < mid or upBars > maxWait
+            upBars := -1
+        else if upPulled and bullOk
+            aLong := true
+            upBars := -1
+    else if close > top and close[1] <= top and close > open
+        upBars := 0
+        upPulled := false
+        upExtreme := na
+
+    if dnBars >= 0
+        dnBars += 1
+        if close > open
+            dnPulled := true
+        if dnPulled
+            dnExtreme := na(dnExtreme) ? high : math.max(dnExtreme, high)
+        if close > mid or dnBars > maxWait
+            dnBars := -1
+        else if dnPulled and bearOk
+            aShort := true
+            dnBars := -1
+    else if close < bot and close[1] >= bot and close < open
+        dnBars := 0
+        dnPulled := false
+        dnExtreme := na
+
+// ---- Orders ----
+canTrade = inWin and not na(top) and strategy.position_size == 0 and strategy.losstrades - lossBase < maxLoss
+
+f_enter(string tag, bool isLong, float sl, float tp) =>
+    risk = isLong ? close - sl : sl - close
+    reward = isLong ? tp - close : close - tp
+    qty = risk > 0 ? math.floor(riskUsd / (risk * syminfo.pointvalue)) : 0
+    ok = risk > 0 and reward / risk >= minRR and qty >= 1
+    if ok
+        strategy.entry(tag, isLong ? strategy.long : strategy.short, qty = qty)
+        strategy.exit(tag + " exit", from_entry = tag, stop = sl, limit = tp)
+    ok
+
+if canTrade
+    done = false
+    if useA and aLong
+        done := f_enter("A buy", true, upExtreme - slBuf, top + height)
+    if not done and useA and aShort
+        done := f_enter("A sell", false, dnExtreme + slBuf, bot - height)
+    if not done and useB and bearOk and bearPin and high >= top and close < top
+        done := f_enter("B sell", false, high + slBuf, bot)
+    if not done and useB and bullOk and bullPin and low <= bot and close > bot
+        done := f_enter("B buy", true, low - slBuf, top)
+    if not done and useC and bearOk and low > top and h1 < h2
+        done := f_enter("C sell", false, math.max(high, high[1]) + slBuf, bot)
+    if not done and useC and bullOk and high < bot and l1 > l2
+        done := f_enter("C buy", true, math.min(low, low[1]) - slBuf, top)
+
+if mustFlat and strategy.position_size != 0
+    strategy.close_all(comment = "session end")
+
+plot(inWin ? top : na, "Range top", color.gray, 2, plot.style_linebr)
+plot(inWin ? mid : na, "Range mid", color.new(color.gray, 60), 1, plot.style_linebr)
+plot(inWin ? bot : na, "Range bottom", color.gray, 2, plot.style_linebr)
