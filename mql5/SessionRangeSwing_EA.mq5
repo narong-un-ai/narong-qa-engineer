@@ -537,10 +537,14 @@ void CheckSLTPGuard()
    for(int i = 0; i < ArraySize(g_ptp); i++)
    {
       if(!PositionSelectByTicket(g_ptp[i].ticket)) continue;
-      if(TimeCurrent() - (datetime)PositionGetInteger(POSITION_TIME) > InpSLTP_WindowSec) continue;
       double sl = PositionGetDouble(POSITION_SL), tp = PositionGetDouble(POSITION_TP);
       if(sl != 0 && tp != 0) continue;
-      if(g_ptp[i].retry >= InpSLTP_MaxRetry) continue;
+      bool expired = TimeCurrent() - (datetime)PositionGetInteger(POSITION_TIME) > InpSLTP_WindowSec;
+      if(expired || g_ptp[i].retry >= InpSLTP_MaxRetry)
+      {
+         if(sl == 0) g_trade.PositionClose(g_ptp[i].ticket);   // never run without a stop
+         continue;
+      }
       g_ptp[i].retry++;
       if(g_trade.PositionModify(g_ptp[i].ticket, sl != 0 ? sl : g_ptp[i].sl, tp != 0 ? tp : g_ptp[i].tp))
          Print("SL/TP restored #", g_ptp[i].ticket);
@@ -701,6 +705,7 @@ void CheckDayRollover()
    MqlDateTime d; TimeToStruct(TimeCurrent(), d);
    int day = d.year * 10000 + d.mon * 100 + d.day;
    int month = d.year * 100 + d.mon;
+   if(TimeCurrent() <= 0 || day < (int)GVLoad("dayStamp", 0)) return;   // server clock not ready
    bool newDay = day != g_dayStamp;
 
    if(month != g_monthStamp)
