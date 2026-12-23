@@ -1,7 +1,7 @@
 //@version=6
 // Session Range Swing - MNQ. Chart: M5 = Asia only, M1 = NY only.
 // Rules: docs/range-swing-system.md
-strategy("Session Range Swing", overlay = true, initial_capital = 100000, process_orders_on_close = true, commission_type = strategy.commission.cash_per_contract, commission_value = 0.74, slippage = 2)
+strategy("Session Range Swing", overlay = true, initial_capital = 100000, process_orders_on_close = true, commission_type = strategy.commission.cash_per_contract, commission_value = 0.74, slippage = 2, margin_long = 5, margin_short = 5)
 
 const string CT = "America/Chicago"
 
@@ -28,7 +28,12 @@ maxWait = input.int(15, "Breakout: max bars to wait for confirm", minval = 1, gr
 slBuf   = input.float(2, "Stop buffer (points)", minval = 0, group = gE)
 minRR   = input.float(2, "Minimum reward / risk", minval = 0, step = 0.5, group = gE)
 riskUsd = input.float(150, "Risk per trade (USD)", minval = 1, group = gE)
-maxLoss = input.int(2, "Stop after this many losses per session", minval = 1, group = gE)
+maxConsec = input.int(2, "Consecutive losses before a pause", minval = 1, group = gE)
+pauseMin  = input.int(60, "Pause length (minutes)", minval = 0, group = gE)
+winPause  = input.int(15, "Pause after entry or win (minutes)", minval = 0, group = gE)
+lossPause = input.int(30, "Pause after a loss (minutes)", minval = 0, group = gE)
+eqTol     = input.float(5, "B: equal high/low tolerance (points)", minval = 0, group = gE)
+edgeZone  = input.float(0.25, "B: HL/LH zone from edge, share of height", minval = 0, maxval = 0.5, group = gE)
 
 isAsia = timeframe.period == "5"
 isNY   = timeframe.period == "1"
@@ -69,13 +74,13 @@ if newPiv
 
 var float top = na
 var float bot = na
-var int lossBase = 0
+var int consec = 0
+var int pauseUntil = 0
 winStart = inWin and not inWin[1]
 
 if winStart
     top := na
     bot := na
-    lossBase := strategy.losstrades
     nH = array.size(highs)
     nL = array.size(lows)
     // 80 hours covers the weekend gap before Monday's Asia session
@@ -102,7 +107,9 @@ rng = high - low
 body = math.abs(close - open)
 lowWick = math.min(open, close) - low
 upWick = high - math.max(open, close)
-bigEnough = rng >= minAtr * ta.atr(14) and rng > 0
+// simple average of true range, as MT5 iATR does
+atr14 = ta.sma(ta.tr(true), 14)
+bigEnough = rng >= minAtr * atr14 and rng > 0
 
 bullPin = usePin and close > open and low < low[1] and lowWick >= wickPct * rng
 bearPin = usePin and close < open and high > high[1] and upWick >= wickPct * rng
@@ -118,12 +125,22 @@ var float h1 = na
 var float h2 = na
 var float l1 = na
 var float l2 = na
+var int h2Bar = 0
+var int h1Bar = 0
+var int l2Bar = 0
+var int l1Bar = 0
 if not na(cph)
     h2 := h1
+    h2Bar := h1Bar
     h1 := cph
+    h1Bar := bar_index - 3
 if not na(cpl)
     l2 := l1
+    l2Bar := l1Bar
     l1 := cpl
+    l1Bar := bar_index - 3
+recentH = bar_index - h2Bar < 60
+recentL = bar_index - l2Bar < 60
 
 // ---- Setup A: body breaks out, pullback, confirm ----
 var int upBars = -1
@@ -173,7 +190,18 @@ if not na(top) and inWin
         dnExtreme := na
 
 // ---- Orders ----
-canTrade = inWin and not na(top) and strategy.position_size == 0 and strategy.losstrades - lossBase < maxLoss
+if winStart
+    consec := 0
+
+if strategy.closedtrades > strategy.closedtrades[1]
+    lost = strategy.closedtrades.profit(strategy.closedtrades - 1) < 0
+    pauseUntil := math.max(pauseUntil, time + (lost ? lossPause : winPause) * 60000)
+    consec := lost ? consec + 1 : 0
+    if consec >= maxConsec
+        pauseUntil := math.max(pauseUntil, time + pauseMin * 60000)
+        consec := 0
+
+canTrade = inWin and not na(top) and strategy.position_size == 0 and time >= pauseUntil
 
 f_enter(string tag, bool isLong, float sl, float tp) =>
     risk = isLong ? close - sl : sl - close
@@ -195,10 +223,18 @@ if canTrade
         done := f_enter("B sell", false, high + slBuf, bot)
     if not done and useB and bullOk and bullPin and low <= bot and close > bot
         done := f_enter("B buy", true, low - slBuf, top)
-    if not done and useC and bearOk and low > top and h1 < h2
-        done := f_enter("C sell", false, math.max(high, high[1]) + slBuf, bot)
-    if not done and useC and bullOk and high < bot and l1 > l2
-        done := f_enter("C buy", true, math.min(low, low[1]) - slBuf, top)
+    hi2 = math.max(high, high[1])
+    lo2 = math.min(low, low[1])
+    if not done and useB and bearOk and recentH and close < top and close > mid and h1 <= top and h1 >= top - edgeZone * height and (h1 <= h2 + eqTol or hi2 >= top - edgeZone * height) and hi2 <= h1 + eqTol
+        done := f_enter("B sell LH", false, math.max(h1, hi2) + slBuf, bot)
+    if not done and useB and bullOk and recentL and close > bot and close < mid and l1 >= bot and l1 <= bot + edgeZone * height and (l1 >= l2 - eqTol or lo2 <= bot + edgeZone * height) and lo2 >= l1 - eqTol
+        done := f_enter("B buy HL", true, math.min(l1, lo2) - slBuf, top)
+    if not done and useC and bearOk and recentH and low > top and h2 > top and h1 > top and h1 < h2 and hi2 <= h2
+        done := f_enter("C sell", false, hi2 + slBuf, bot)
+    if not done and useC and bullOk and recentL and high < bot and l2 < bot and l1 < bot and l1 > l2 and lo2 >= l2
+        done := f_enter("C buy", true, lo2 - slBuf, top)
+    if done
+        pauseUntil := math.max(pauseUntil, time + winPause * 60000)
 
 if mustFlat and strategy.position_size != 0
     strategy.close_all(comment = "session end")
